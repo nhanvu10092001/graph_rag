@@ -1,10 +1,33 @@
-# LLM Utils - High-Performance RAG & Multi-Agent Framework
+# Graph RAG with ARK: Agentic Knowledge-Graph Retrieval, Distilled to a 0.6B Model
 
 [![Docker Compose](https://img.shields.io/badge/Docker-Compose_Ready-blue?logo=docker)](./docker-compose.yml)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi)](./BE)
 [![React 19](https://img.shields.io/badge/Frontend-React_19-61DAFB?logo=react)](./FE)
 [![pgvector](https://img.shields.io/badge/Vector_DB-PostgreSQL_pgvector-336791?logo=postgresql)](https://github.com/pgvector/pgvector)
 [![vLLM](https://img.shields.io/badge/Serving-vLLM-blueviolet)](https://github.com/vllm-project/vllm)
+
+This repository holds a Graph RAG research project built on **LLM Utils**, a modular RAG and multi-agent framework. The fuller, production-oriented version of the framework lives in [`chatbot`](https://github.com/nhanvu10092001/chatbot).
+
+## 🔬 Research: Distilling ARK into a Small Language Model
+
+[ARK (Adaptive Retriever of Knowledge)](https://arxiv.org/abs/2601.13969) ([code](https://github.com/mims-harvard/ark)) is an agentic retriever over knowledge graphs. It gives an LLM two tools: **Global Search** (BM25 over node text) and **Neighborhood Exploration** (one-hop expansion). It then fuses several agents' results with Voting Rank Fusion. ARK is by its original authors. Our work in this project:
+
+- **Teacher-to-student distillation.** We mined exploration trajectories from Gemini 3.6 Flash, kept those with Recall@20 > 0 (rejection sampling), and distilled them into **Qwen3-0.6B with QLoRA (INT4 NF4)**.
+- **BM25 vs. dense retrieval.** We tested ARK's lexical design choice against dense embeddings (`text-embedding-3-large`) under the same agent setup.
+- **Integration.** We added ARK as a first-class retriever in the framework ([`llm_utils_graph_rag/services/ark_*.py`](RAG_package/packages/llm-utils-graph-rag/src/llm_utils_graph_rag/services/)).
+
+| Result | Value |
+|---|---|
+| Distilled Qwen3-0.6B, eval loss on STaRK-PrimeKG (129k nodes, 8.1M edges) | **0.3680** after 120 steps |
+| Serving footprint: Gemini 3.6 Flash (5 agents) vs. distilled student | ~4.8 s/query (cloud API) → **~0.3 s/query, ~1.2 GB VRAM** |
+| STaRK-Amazon, 1,640 queries: lexical BM25 vs. dense embeddings | Hit@1 **0.5640** vs 0.4713 · MRR **0.6544** vs 0.5745 |
+
+📄 **Report:** [`report_20260905.pdf`](report_20260905.pdf) (ACL format), by Nguyen Hoai Nam, Pham Cung Le Nhan Vu and Nguyen Khoa Tan Tien.
+🗂️ **Full distillation pipeline** (trajectory mining, QLoRA fine-tuning, evaluation notebooks): archived at [`ark/` @ f5d98fb](https://github.com/nhanvu10092001/graph_rag/tree/f5d98fb9dd003455cc98d58d31145a0221f08c15/ark).
+
+---
+
+## About the LLM Utils framework
 
 **LLM Utils** is a modular, high-performance RAG (Retrieval-Augmented Generation) and multi-agent AI framework. It features vector & hybrid search over PostgreSQL `pgvector`, second-stage reranking (CrossEncoder, FlashRank, LLM), document parsing with local PaddleOCR-VL vision OCR, self-hosted nomic embeddings via vLLM, and an interactive React 19 interface.
 
